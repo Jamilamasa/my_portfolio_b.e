@@ -1,7 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.IdentityModel.Tokens;
 using MyPortfolio.Backend.Configuration;
 
@@ -32,7 +31,7 @@ public sealed class AuthService(
         return CreateToken(user.Email);
     }
 
-    public async Task<Results<Ok, BadRequest<object>, Conflict<object>, UnauthorizedHttpResult>> RegisterAsync(RegisterAdminRequest request, string? apiKey)
+    public async Task<IResult> RegisterAsync(RegisterAdminRequest request, string? apiKey)
     {
         if (!IsOwnerEmail(request.Email))
         {

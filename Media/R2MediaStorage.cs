@@ -5,7 +5,7 @@ using Amazon.S3.Model;
 namespace MyPortfolio.Backend.Media;
 
 public sealed class R2MediaStorage(
-    string accountId,
+    string endpoint,
     string accessKeyId,
     string secretAccessKey,
     string bucket,
@@ -18,7 +18,7 @@ public sealed class R2MediaStorage(
         var credentials = new BasicAWSCredentials(accessKeyId, secretAccessKey);
         using var client = new AmazonS3Client(credentials, new AmazonS3Config
         {
-            ServiceURL = $"https://{accountId}.r2.cloudflarestorage.com",
+            ServiceURL = endpoint,
             ForcePathStyle = true
         });
 

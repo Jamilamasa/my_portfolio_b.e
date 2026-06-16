@@ -56,7 +56,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PortfolioRepository>();
         services.AddScoped<AdminAuthRepository>();
         services.AddScoped<AuthService>();
-        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddHttpClient<IEmailSender, ResendEmailSender>();
         services.AddSingleton<IMediaStorage>(sp => MediaStorageFactory.Create(configuration, environment));
 
         return services;
