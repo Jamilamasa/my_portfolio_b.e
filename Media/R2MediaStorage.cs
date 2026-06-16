@@ -4,23 +4,39 @@ using Amazon.S3.Model;
 
 namespace MyPortfolio.Backend.Media;
 
-public sealed class R2MediaStorage(
-    string endpoint,
-    string accessKeyId,
-    string secretAccessKey,
-    string bucket,
-    string publicBaseUrl) : IMediaStorage
+public sealed class R2MediaStorage : IMediaStorage, IDisposable
 {
+    private readonly string bucket;
+    private readonly string publicBaseUrl;
+    private readonly AmazonS3Client client;
+
+    public R2MediaStorage(
+        string endpoint,
+        string region,
+        string accessKeyId,
+        string secretAccessKey,
+        string bucket,
+        string publicBaseUrl)
+    {
+        this.bucket = bucket;
+        this.publicBaseUrl = publicBaseUrl.TrimEnd('/');
+
+        var credentials = new BasicAWSCredentials(accessKeyId, secretAccessKey);
+        client = new AmazonS3Client(credentials, new AmazonS3Config
+        {
+            ServiceURL = endpoint,
+            ForcePathStyle = true,
+            AuthenticationRegion = region,
+            MaxErrorRetry = 1,
+            ConnectTimeout = TimeSpan.FromSeconds(5),
+            Timeout = TimeSpan.FromSeconds(20)
+        });
+    }
+
     public async Task<MediaUploadResponse> UploadAsync(IFormFile file, CancellationToken cancellationToken)
     {
         var extension = Path.GetExtension(file.FileName);
         var key = $"portfolio/{Guid.NewGuid():N}{extension}";
-        var credentials = new BasicAWSCredentials(accessKeyId, secretAccessKey);
-        using var client = new AmazonS3Client(credentials, new AmazonS3Config
-        {
-            ServiceURL = endpoint,
-            ForcePathStyle = true
-        });
 
         await using var stream = file.OpenReadStream();
         await client.PutObjectAsync(new PutObjectRequest
@@ -28,9 +44,21 @@ public sealed class R2MediaStorage(
             BucketName = bucket,
             Key = key,
             InputStream = stream,
-            ContentType = file.ContentType
+            Headers =
+            {
+                ContentLength = file.Length
+            },
+            ContentType = file.ContentType,
+            UseChunkEncoding = false,
+            DisablePayloadSigning = true,
+            DisableDefaultChecksumValidation = true
         }, cancellationToken);
 
-        return new MediaUploadResponse($"{publicBaseUrl.TrimEnd('/')}/{key}", key);
+        return new MediaUploadResponse($"{publicBaseUrl}/{key}", key);
+    }
+
+    public void Dispose()
+    {
+        client.Dispose();
     }
 }
